@@ -33,7 +33,8 @@ export async function launchBrave({ headless = true, deviceScaleFactor = 1, view
       // Use the real window size. The extension captures the browser's view, which ignores viewport emulation.
       viewport: null,
       acceptDownloads: true,
-      ignoreDefaultArgs: ["--disable-extensions"],
+      // Keep scrollbars visible, as users see them, so captures prove they leave them out.
+      ignoreDefaultArgs: ["--disable-extensions", "--hide-scrollbars"],
       args: [
         `--disable-extensions-except=${root}`,
         `--load-extension=${root}`,

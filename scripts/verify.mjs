@@ -118,6 +118,8 @@ try {
   assert.equal(greenRows, 120 * scale, "The image loaded on scroll appears in the PNG");
   const headerRows = Array.from({ length: png.height }, (_, y) => pixel(png, 10, y)).filter((rgb) => rgb.join() === "32,69,160").length;
   assert.equal(headerRows, 64 * scale, "The fixed header appears only once");
+  const scrollbarRows = Array.from({ length: png.height }, (_, y) => y).filter((y) => pixel(png, png.width - 4, y).join() !== pixel(png, png.width - 40, y).join());
+  assert.deepEqual(scrollbarRows, [], "The PNG has no scrollbar at its right edge");
   assert.deepEqual(await worker.evaluate(() => chrome.runtime.getManifest().permissions), ["activeTab", "scripting", "storage"], "No debugger or host permissions");
   console.log(`PASS full-page PNG: ${png.width} × ${png.height}; footer, lazy image, fixed header, cleanup, and download`);
 
