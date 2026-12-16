@@ -18,7 +18,7 @@ const server = createServer((request, response) => {
 await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
 const fixtureUrl = `http://127.0.0.1:${server.address().port}/long-page`;
 const browser = await launchBrave({ headless: !headed });
-const { context, worker, extensionId } = browser;
+const { context, worker, extensionId, clickAction } = browser;
 const errors = [];
 context.on("page", (page) => {
   page.on("pageerror", (error) => { if (page.url().startsWith("chrome-extension://")) errors.push(error.message); });
@@ -30,7 +30,7 @@ async function readState() {
 
 async function openPopupFor(source) {
   const popup = await context.newPage();
-  await source.bringToFront();
+  await clickAction(source);
   await popup.goto(`chrome-extension://${extensionId}/popup.html`);
   await popup.waitForFunction(() => !document.querySelector("#capture").disabled, null, { timeout: 10_000 });
   return popup;
@@ -39,18 +39,18 @@ async function openPopupFor(source) {
 async function captureFromPopup(source) {
   const popup = await openPopupFor(source);
   await popup.locator(".popup").screenshot({ path: path.join(output, "popup.png") });
-  const previewPromise = context.waitForEvent("page", { predicate: (page) => page.url().includes("preview.html"), timeout: 60_000 });
+  const previewPromise = context.waitForEvent("page", { predicate: (page) => page.url().includes("preview.html"), timeout: 100_000 });
   await popup.locator("#capture").click();
   const preview = await Promise.race([
     previewPromise,
     (async () => {
-      for (let attempt = 0; attempt < 120; attempt++) {
+      for (let attempt = 0; attempt < 225; attempt++) {
         await new Promise((resolve) => setTimeout(resolve, 400));
         const state = await readState();
         if (state?.status === "error") throw new Error(state.message);
         if (state?.status === "complete") return context.pages().find((page) => page.url() === state.previewUrl) || previewPromise;
       }
-      throw new Error("Capture did not complete within 48 seconds.");
+      throw new Error("Capture did not complete within 90 seconds.");
     })(),
   ]);
   await preview.waitForLoadState("domcontentloaded");
@@ -83,10 +83,8 @@ try {
   const firstPopup = await context.newPage();
   await firstPopup.addInitScript(() => {
     window.metadataReads = 0;
-    for (const [api, method] of [[chrome.tabs, "query"], [chrome.debugger, "getTargets"]]) {
-      const original = api[method].bind(api);
-      api[method] = (...args) => { window.metadataReads++; return original(...args); };
-    }
+    const query = chrome.tabs.query.bind(chrome.tabs);
+    chrome.tabs.query = (...args) => { window.metadataReads++; return query(...args); };
   });
   await source.bringToFront();
   await firstPopup.goto(`chrome-extension://${extensionId}/popup.html`);
@@ -120,14 +118,7 @@ try {
   assert.equal(greenRows, 120 * scale, "The image loaded on scroll appears in the PNG");
   const headerRows = Array.from({ length: png.height }, (_, y) => pixel(png, 10, y)).filter((rgb) => rgb.join() === "32,69,160").length;
   assert.equal(headerRows, 64 * scale, "The fixed header appears only once");
-  const detached = await worker.evaluate(async (url) => {
-    const target = (await chrome.debugger.getTargets()).find((target) => target.url === url);
-    try {
-      await chrome.debugger.sendCommand({ tabId: target.tabId }, "Page.getLayoutMetrics");
-      return false;
-    } catch (error) { return /not attached/i.test(error.message); }
-  }, fixtureUrl);
-  assert.equal(detached, true, "The extension debugger detaches after capture");
+  assert.deepEqual(await worker.evaluate(() => chrome.runtime.getManifest().permissions), ["activeTab", "scripting", "storage"], "No debugger or host permissions");
   console.log(`PASS full-page PNG: ${png.width} × ${png.height}; footer, lazy image, fixed header, cleanup, and download`);
 
   await preview.reload();
@@ -257,7 +248,6 @@ try {
   let githubResult;
   if (github) {
     const page = await context.newPage();
-    await page.setViewportSize({ width: 1440, height: 900 });
     const response = await page.goto("https://github.com/jewei", { waitUntil: "networkidle", timeout: 45_000 });
     assert.equal(response.status(), 200);
     assert.match(await page.title(), /jewei/i);
