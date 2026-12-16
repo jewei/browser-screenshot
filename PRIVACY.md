@@ -1,6 +1,6 @@
 # Full Page privacy policy
 
-Effective date: 5 September 2026. This policy describes version 1.1.0.
+Effective date: 16 December 2026. This policy describes version 1.2.0.
 
 [Jewei Mak](https://github.com/jewei) maintains Full Page. The browser extension captures a selected web page, shows a local preview, and lets you download a PNG.
 
@@ -8,9 +8,9 @@ Effective date: 5 September 2026. This policy describes version 1.1.0.
 
 Before first use, the popup describes how the extension uses data and asks you to agree. The extension does not read tab details or capture a page before you agree. Select **Not now** to close the popup without agreement.
 
-After you agree, the extension reads the selected tab's title and address when you open the popup. If the tab API does not supply those details, the extension finds the selected tab in the browser's debugger target list. That list can contain details about other open tabs. The extension selects the matching tab and does not save the list.
+After you agree, the extension reads the selected tab's title and address when you open the popup. The browser gives the extension access to that tab only, after you click the toolbar button or press the shortcut. The extension cannot read other tabs.
 
-When you start a capture, the extension reads the page size and rendered content to create an image. The image can contain any information visible on that page. The extension saves a local preview record with the PNG and these details:
+When you start a capture, the extension reads the page size, scrolls the page, and captures its visible content one screen at a time to create an image. The image can contain any information visible on that page. The extension saves a local preview record with the PNG and these details:
 
 - Page address and title.
 - Capture time and identifier.
