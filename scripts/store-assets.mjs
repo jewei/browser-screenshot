@@ -7,7 +7,7 @@ import { launchBrave, root } from "./browser.mjs";
 const output = path.join(root, "store/assets");
 await mkdir(output, { recursive: true });
 const browser = await launchBrave({ viewport: { width: 1280, height: 800 } });
-const { context, extensionId } = browser;
+const { context, extensionId, clickAction } = browser;
 const files = new Map([
   ["/guide", ["store/demo.html", "text/html"]],
   ["/promo", ["store/promo.html", "text/html"]],
@@ -26,7 +26,7 @@ try {
   await source.goto("https://sample.fullpage.test/guide");
   await source.evaluate(() => document.fonts.ready);
   const popup = await context.newPage();
-  await source.bringToFront();
+  await clickAction(source);
   await popup.goto(`chrome-extension://${extensionId}/popup.html`);
   await popup.locator("#agree").click();
   await popup.waitForFunction(() => !document.querySelector("#capture").disabled);
