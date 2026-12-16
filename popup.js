@@ -75,13 +75,8 @@ async function init() {
     chrome.tabs.query({ active: true, currentWindow: true }),
     chrome.storage.local.get("loadImages"),
   ]);
+  // Clicking the toolbar button or using the shortcut grants access to this tab, including its address.
   tab = tabs[0];
-  // A programmatically opened popup does not receive an activeTab grant.
-  // The debugger permission already allows metadata for the selected target.
-  if (tab?.id && !tab.url) {
-    const target = (await chrome.debugger.getTargets()).find((target) => target.tabId === tab.id);
-    tab = { ...tab, url: target?.url, title: target?.title };
-  }
   allowed = Boolean(tab?.id) && isCapturableUrl(tab?.url);
   document.querySelector("#page-title").textContent = tab?.title || "No website selected";
   document.querySelector("#page-url").textContent = allowed ? new URL(tab.url).hostname : "Open an HTTP or HTTPS website";

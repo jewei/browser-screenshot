@@ -11,8 +11,8 @@ process.once("SIGTERM", stop);
 try {
   const page = browser.context.pages()[0];
   await page.goto(url, { waitUntil: "domcontentloaded" });
-  await page.bringToFront();
-  await browser.worker.evaluate(() => chrome.action.openPopup());
+  // Click the toolbar button, which grants access to the page. A script-opened popup has no access.
+  await browser.clickAction(page);
   console.log("Brave is open with Full Page loaded. Select 'Capture full page'.");
   console.log("This demo uses a temporary profile. Close its Brave window to stop it.");
   console.log("For daily use, load this project folder at brave://extensions. See README.md.");

@@ -1,7 +1,7 @@
 import { test } from "bun:test";
 import assert from "node:assert/strict";
 import { PNG } from "pngjs";
-import { captureBounds, isCapturableUrl, LIMITS, pngBlob, pngDimensions, screenshotFilename, readableError } from "../lib/shared.js";
+import { captureBounds, isCapturableUrl, LIMITS, pngBlob, screenshotFilename, readableError } from "../lib/shared.js";
 
 test("only HTTP and HTTPS pages can be captured", () => {
   for (const url of ["https://github.com/jewei", "http://localhost:3000/path"]) assert.equal(isCapturableUrl(url), true);
@@ -25,13 +25,11 @@ test("capture bounds include the last fractional pixel and scale large pages dow
   for (const height of [0, -1, NaN, Infinity]) assert.throws(() => captureBounds({ width: 100, height }), /valid size/);
 });
 
-test("PNG metadata and stored blob agree with actual encoded image", async () => {
+test("PNG blobs keep the encoded image bytes", async () => {
   const png = new PNG({ width: 140, height: 320 });
   const buffer = PNG.sync.write(png);
   const base64 = buffer.toString("base64");
-  assert.deepEqual(pngDimensions(base64), { width: 140, height: 320 });
   assert.deepEqual(Buffer.from(await pngBlob(base64).arrayBuffer()), buffer);
-  assert.throws(() => pngDimensions(Buffer.from("not a PNG").toString("base64")), /did not return a PNG/);
 });
 
 test("filenames exclude query tokens, path separators, and special filename characters", () => {
@@ -43,7 +41,9 @@ test("filenames exclude query tokens, path separators, and special filename char
 });
 
 test("browser errors explain a recovery action", () => {
-  assert.match(readableError(new Error("Another debugger is already attached")), /Close its developer tools/);
-  assert.match(readableError(new Error("No tab with given id")), /Keep the page open/);
-  assert.match(readableError(new Error("Host access is restricted by policy")), /Brave blocked capture/);
+  assert.match(readableError(new Error("Either the '<all_urls>' or 'activeTab' permission is required.")), /Click the Full Page button/);
+  assert.match(readableError(new Error("Missing host permission for the tab")), /Click the Full Page button/);
+  assert.match(readableError(new Error("No tab with given id 4.")), /Keep the page open/);
+  assert.match(readableError(new Error("Host access is restricted by policy")), /browser blocked capture/);
+  assert.match(readableError(new Error("The extensions gallery cannot be scripted.")), /browser blocked capture/);
 });
